@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoScience Pro: Thesis Master Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        /* UI Base */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #0f172a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        
+        /* Chart Containers - Ahora más grandes y responsivos */
+        .chart-container-xl { position: relative; width: 100%; height: 500px; margin: auto; }
+        .chart-container-sm { position: relative; width: 100%; height: 250px; margin: auto; }
+        
+        .tab-btn { transition: all 0.2s ease; border-bottom: 3px solid transparent; opacity: 0.6; font-weight: 500; }
+        .tab-btn:hover { opacity: 1; color: #3b82f6; background-color: rgba(59, 130, 246, 0.05); }
+        .tab-btn.active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: bold; opacity: 1; background-color: rgba(37, 99, 235, 0.05); }
+        
+        .loader { border: 3px solid #f3f3f3; border-radius: 50%; border-top: 3px solid #2563eb; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Typography */
+        .prose h3 { font-weight: bold; margin-top: 1.2em; margin-bottom: 0.6em; color: #1e3a8a; font-size: 1.1em; }
+        .prose p { margin-bottom: 0.5em; font-size: 0.95rem; line-height: 1.6; text-align: justify; }
+        .prose ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 0.5em; }
+        .prose strong { color: #0f172a; font-weight: 700; }
+        .geo-svg path { stroke-linecap: round; stroke-linejoin: round; }
+
+        /* Print Optimization */
+        @media print { 
+            body { background: white; color: black; font-size: 12pt; } 
+            nav, .no-print { display: none !important; } 
+            #historial { display: block !important; } 
+            .print-only { display: block; } 
+            .break-inside-avoid { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans leading-relaxed selection:bg-blue-200">
+
+    <!-- Navigation -->
+    <nav class="bg-slate-900 text-slate-300 shadow-xl sticky top-0 z-50 backdrop-blur-sm bg-opacity-95">
+        <div class="max-w-7xl mx-auto px-2">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600 text-white p-1.5 rounded-lg font-bold text-xl">GS</div>
+                    <div class="leading-tight">
+                        <div class="font-bold text-white text-base tracking-tight">GeoScience Pro</div>
+                        <div class="text-[10px] text-blue-300 uppercase tracking-wider">Thesis Edition</div>
+                    </div>
+                </div>
+                <div class="hidden md:flex space-x-1 items-center overflow-x-auto">
+                    <button onclick="switchTab('inicio')" class="tab-btn px-4 py-5 text-xs uppercase tracking-wide" id="btn-inicio">Inicio</button>
+                    <button onclick="switchTab('facies')" class="tab-btn px-4 py-5 text-xs uppercase tracking-wide" id="btn-facies">Facies & Miall</button>
+                    <button onclick="switchTab('metodos')" class="tab-btn px-4 py-5 text-xs uppercase tracking-wide" id="btn-metodos">Campo & Lab</button>
+                    <button onclick="switchTab('paleo')" class="tab-btn px-4 py-5 text-xs uppercase tracking-wide" id="btn-paleo">Paleocorrientes</button>
+                    <button onclick="switchTab('ia-registro')" class="tab-btn px-4 py-5 text-xs uppercase tracking-wide text-indigo-300 font-bold" id="btn-ia-registro">✨ IA & Registro</button>
+                    <button onclick="switchTab('historial')" class="tab-btn px-4 py-5 text-xs uppercase tracking-wide text-emerald-300 font-bold" id="btn-historial">📋 Historial</button>
+                </div>
+                <div class="flex items-center md:hidden">
+                    <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="text-white p-2">☰</button>
+                </div>
+            </div>
+        </div>
+        <div id="mobile-menu" class="hidden md:hidden bg-slate-800 border-t border-slate-700">
+            <button onclick="switchTab('inicio')" class="block w-full text-left px-4 py-3 hover:bg-slate-700 text-sm border-b border-slate-700">Inicio</button>
+            <button onclick="switchTab('facies')" class="block w-full text-left px-4 py-3 hover:bg-slate-700 text-sm border-b border-slate-700">Facies & Arquitectura</button>
+            <button onclick="switchTab('metodos')" class="block w-full text-left px-4 py-3 hover:bg-slate-700 text-sm border-b border-slate-700">Métodos</button>
+            <button onclick="switchTab('paleo')" class="block w-full text-left px-4 py-3 hover:bg-slate-700 text-sm border-b border-slate-700">Paleocorrientes</button>
+            <button onclick="switchTab('ia-registro')" class="block w-full text-left px-4 py-3 hover:bg-slate-700 text-sm text-indigo-300 border-b border-slate-700">✨ IA & Registro</button>
+            <button onclick="switchTab('historial')" class="block w-full text-left px-4 py-3 hover:bg-slate-700 text-sm text-emerald-300">📋 Historial</button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-screen pb-24">
+
+        <!-- SECTION: INICIO -->
+        <section id="inicio" class="block animate-fade-in">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-extrabold text-slate-900 sm:text-5xl tracking-tight">Manual Geológico Científico</h1>
+                <p class="mt-3 text-xl text-slate-500 max-w-2xl mx-auto">Herramientas de precisión para caracterización sedimentológica, ígnea y análisis de cuencas.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition">
+                    <div class="text-blue-600 text-2xl mb-2">🏔️</div>
+                    <h3 class="font-bold text-slate-800 text-lg">Estratigrafía Universal</h3>
+                    <p class="text-sm text-slate-600 mt-2">Adaptable a cualquier ambiente: desde abanicos aluviales cuaternarios (Agua de la Caldera) hasta basamentos plutónicos.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition">
+                    <div class="text-emerald-600 text-2xl mb-2">📊 Estadística Vectorial</div>
+                    <p class="text-sm text-slate-600 mt-2">Cálculo en tiempo real de vectores medios y consistencia (L%) para análisis riguroso de paleoflujos.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition">
+                    <div class="text-indigo-600 text-2xl mb-2">🤖 IA Contextual</div>
+                    <p class="text-sm text-slate-600 mt-2">Asistente calibrado por metadatos (Escala, Tipo de Roca) para descripciones petrográficas de nivel tesis.</p>
+                </div>
+            </div>
+
+            <div class="bg-indigo-50 rounded-xl p-8 text-center border border-indigo-100">
+                <h2 class="text-xl font-bold text-indigo-900 mb-4">Comenzar Trabajo de Campo</h2>
+                <div class="flex justify-center gap-4 flex-wrap">
+                    <button onclick="switchTab('ia-registro')" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition transform active:scale-95">📝 Nueva Descripción</button>
+                    <button onclick="switchTab('paleo')" class="bg-white text-indigo-700 border border-indigo-200 px-6 py-3 rounded-lg font-semibold hover:bg-white hover:border-indigo-400 shadow transition">🧭 Medir Paleocorrientes</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: FACIES MIALL (EXPANDED ARCHITECTURAL ELEMENTS) -->
+        <section id="facies" class="hidden">
+            <div class="mb-8 border-b border-gray-200 pb-4">
+                <h2 class="text-3xl font-bold text-slate-900">Sistemas Fluviales (Miall 1996/2014)</h2>
+                <p class="mt-2 text-slate-600">Estándar internacional para análisis de facies y arquitectura deposicional.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Tabla Litofacies (Izquierda) -->
+                <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden h-[800px] flex flex-col">
+                    <div class="bg-slate-800 text-white px-5 py-3 font-bold text-sm uppercase tracking-wide">1. Códigos de Litofacies</div>
+                    <div class="overflow-auto flex-1">
+                        <table class="min-w-full text-xs text-left">
+                            <thead class="bg-slate-50 font-bold border-b text-slate-700 sticky top-0"><tr><th class="px-3 py-2">Cod</th><th class="px-3 py-2">Facies</th><th class="px-3 py-2">Estructuras</th><th class="px-3 py-2">Interpretación</th></tr></thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <!-- Gravas -->
+                                <tr class="bg-orange-50/80 font-bold text-orange-900"><td colspan="4" class="px-3 py-1.5">GRAVAS (G)</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Gms</td><td>Conglom. Matriz-sop</td><td>Masiva</td><td>Debris Flow (Flujo de detritos)</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Gcm</td><td>Conglom. Clasto-sop</td><td>Masiva</td><td>Flujo hiperconcentrado / Sheetflood</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Gm</td><td>Conglomerado</td><td>Imbricación / Horizontal</td><td>Barras longitudinales, Lag</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Gt</td><td>Conglomerado</td><td>Cruzada en Artesa</td><td>Relleno canal menor (Dunas 3D)</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Gp</td><td>Conglomerado</td><td>Cruzada Planar</td><td>Barras transversas (Lingüiformes)</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Gh</td><td>Conglomerado</td><td>Estrat. Horizontal</td><td>Hojas de grava (Alto régimen)</td></tr>
+                                <!-- Arenas -->
+                                <tr class="bg-yellow-50/80 font-bold text-yellow-900"><td colspan="4" class="px-3 py-1.5">ARENAS (S)</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">St</td><td>Arena MG-VC</td><td>Cruzada Artesa</td><td>Dunas 3D (Relleno canal)</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Sp</td><td>Arena MG-VC</td><td>Cruzada Planar</td><td>Barras 2D (Macroformas)</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Sr</td><td>Arena VF-M</td><td>Ripples</td><td>Régimen bajo</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Sh</td><td>Arena</td><td>Horizontal/Lineación</td><td>Alto régimen (Plano lecho)</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Sl</td><td>Arena</td><td>Bajo ángulo</td><td>Antidunas / Scour fill</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Sm</td><td>Arena</td><td>Masiva</td><td>Depositación rápida / Colapso</td></tr>
+                                <!-- Eólicas -->
+                                <tr class="bg-amber-50/80 font-bold text-amber-900"><td colspan="4" class="px-3 py-1.5">EÓLICAS (E) - Brookfield</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Ste</td><td>Arena eólica</td><td>Artesa gran escala</td><td>Dunas sinuosas / Draas</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Sg</td><td>Arena eólica</td><td>Grainflow (Avalancha)</td><td>Cara de sotavento empinada</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Sl</td><td>Arena eólica</td><td>Pinstripe lamination</td><td>Ripples eólicos (Translatentes)</td></tr>
+                                <!-- Finos -->
+                                <tr class="bg-slate-100 font-bold text-slate-700"><td colspan="4" class="px-3 py-1.5">FINOS (F) & OTROS</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Fl</td><td>Limo/Arena VF</td><td>Laminación</td><td>Overbank / Bar top</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Fm</td><td>Fango</td><td>Masiva</td><td>Decantación (Suspensión)</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">Fr</td><td>Arcilla/Limo</td><td>Rizolitos</td><td>Paleosuelo (Pedogénesis)</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">C</td><td>Carbón</td><td>Vegetal</td><td>Pantano</td></tr>
+                                <tr><td class="font-mono font-bold px-3 py-2 text-slate-900">P</td><td>Carbonato</td><td>Nódulos/Caliche</td><td>Pedogénesis árida</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tabla Elementos Arquitecturales (Derecha) -->
+                <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden h-[800px] flex flex-col">
+                    <div class="bg-indigo-900 text-white px-5 py-3 font-bold text-sm uppercase tracking-wide">2. Elementos Arquitecturales (Cuerpos)</div>
+                    <div class="overflow-auto flex-1 p-4 space-y-4">
+                        
+                        <!-- CH -->
+                        <div class="border border-indigo-100 rounded-lg bg-indigo-50/30 p-3">
+                            <div class="flex justify-between items-center mb-2 border-b border-indigo-100 pb-1">
+                                <span class="text-lg font-bold text-indigo-800">CH</span>
+                                <span class="text-xs font-bold uppercase text-indigo-500">Channels (Canales)</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs text-slate-700">
+                                <div><strong>Geometría:</strong> Cóncava, base erosiva marcada. Relleno "fining-upward".</div>
+                                <div><strong>Facies:</strong> Gt, St, Gp, Sp, Fl.</div>
+                            </div>
+                            <p class="text-xs mt-1 text-slate-500 italic">Interpretación: Flujo confinado principal o secundario.</p>
+                        </div>
+
+                        <!-- GB -->
+                        <div class="border border-orange-100 rounded-lg bg-orange-50/30 p-3">
+                            <div class="flex justify-between items-center mb-2 border-b border-orange-100 pb-1">
+                                <span class="text-lg font-bold text-orange-800">GB</span>
+                                <span class="text-xs font-bold uppercase text-orange-500">Gravel Bars (Barras de Grava)</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs text-slate-700">
+                                <div><strong>Geometría:</strong> Tabular, lenticular masiva. Límites de 3er orden.</div>
+                                <div><strong>Facies:</strong> Gm, Gh, Gp.</div>
+                            </div>
+                            <p class="text-xs mt-1 text-slate-500 italic">Interpretación: Barras longitudinales en ríos entrelazados (braided).</p>
+                        </div>
+
+                        <!-- SB -->
+                        <div class="border border-yellow-100 rounded-lg bg-yellow-50/30 p-3">
+                            <div class="flex justify-between items-center mb-2 border-b border-yellow-100 pb-1">
+                                <span class="text-lg font-bold text-yellow-800">SB</span>
+                                <span class="text-xs font-bold uppercase text-yellow-600">Sandy Bedforms (Formas de Lecho)</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs text-slate-700">
+                                <div><strong>Geometría:</strong> Cuñas, lentes, mantos.</div>
+                                <div><strong>Facies:</strong> St, Sp, Sr, Sh, Sl.</div>
+                            </div>
+                            <p class="text-xs mt-1 text-slate-500 italic">Interpretación: Campos de dunas (mega-ripples) en fondo de canal.</p>
+                        </div>
+
+                        <!-- DA -->
+                        <div class="border border-slate-200 rounded-lg p-3">
+                            <div class="flex justify-between items-center mb-2 border-b pb-1">
+                                <span class="text-lg font-bold text-slate-800">DA</span>
+                                <span class="text-xs font-bold uppercase text-slate-500">Downstream Accretion (Acr. Frontal)</span>
+                            </div>
+                            <p class="text-xs text-slate-700 mb-1"><strong>Geometría:</strong> Clinoformas convexas en dirección de paleoflujo.</p>
+                            <p class="text-xs text-slate-700"><strong>Facies:</strong> St, Sp, Gt, Gp. (Barras centrales).</p>
+                        </div>
+
+                        <!-- LA -->
+                        <div class="border border-slate-200 rounded-lg p-3">
+                            <div class="flex justify-between items-center mb-2 border-b pb-1">
+                                <span class="text-lg font-bold text-slate-800">LA</span>
+                                <span class="text-xs font-bold uppercase text-slate-500">Lateral Accretion (Acr. Lateral)</span>
+                            </div>
+                            <p class="text-xs text-slate-700 mb-1"><strong>Geometría:</strong> Grandes superficies inclinadas (Epsilon) perpendiculares al flujo.</p>
+                            <p class="text-xs text-slate-700"><strong>Facies:</strong> St, Sp, Sr, Fl. (Point bars en meandros).</p>
+                        </div>
+
+                        <!-- SG -->
+                        <div class="border border-slate-200 rounded-lg p-3">
+                            <div class="flex justify-between items-center mb-2 border-b pb-1">
+                                <span class="text-lg font-bold text-slate-800">SG</span>
+                                <span class="text-xs font-bold uppercase text-slate-500">Sediment Gravity Flow</span>
+                            </div>
+                            <p class="text-xs text-slate-700 mb-1"><strong>Geometría:</strong> Lóbulos o lenguas masivas mal seleccionadas.</p>
+                            <p class="text-xs text-slate-700"><strong>Facies:</strong> Gms, Gcm. (Abanicos proximales).</p>
+                        </div>
+
+                        <!-- CS -->
+                        <div class="border border-slate-200 rounded-lg p-3">
+                            <div class="flex justify-between items-center mb-2 border-b pb-1">
+                                <span class="text-lg font-bold text-slate-800">CS</span>
+                                <span class="text-xs font-bold uppercase text-slate-500">Crevasse Splay (Rotura Albardón)</span>
+                            </div>
+                            <p class="text-xs text-slate-700">Lóbulos de arena fina estratificada (Sr, Sh) dentro de la llanura de inundación.</p>
+                        </div>
+
+                        <!-- FF / OF -->
+                        <div class="border border-slate-200 rounded-lg p-3 bg-slate-50">
+                            <div class="flex justify-between items-center mb-2 border-b pb-1">
+                                <span class="text-lg font-bold text-slate-800">FF/OF</span>
+                                <span class="text-xs font-bold uppercase text-slate-500">Floodplain Fines (Finos Inundación)</span>
+                            </div>
+                            <p class="text-xs text-slate-700">Mantos tabulares de limos y arcillas (Fm, Fl, Fr, P). Decantación vertical.</p>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: METODOS & LAB -->
+        <section id="metodos" class="hidden">
+            <div class="mb-6 border-b border-gray-200 pb-2"><h2 class="text-2xl font-bold text-slate-900">Métodos: Campo y Laboratorio</h2></div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Báculo -->
+                <div class="bg-slate-800 text-white p-6 rounded-xl shadow-lg border-l-4 border-blue-500">
+                    <h3 class="font-bold text-blue-400 mb-4 text-lg">🧮 Calculadora de Espesor Real</h3>
+                    <div class="grid grid-cols-3 gap-3 mb-4">
+                        <div>
+                            <label class="text-[10px] uppercase text-slate-400 block mb-1">Distancia (m)</label>
+                            <input type="number" id="slopeDist" class="bg-slate-900 border border-slate-600 rounded p-2 text-white w-full font-mono text-sm" placeholder="0.0">
+                        </div>
+                        <div>
+                            <label class="text-[10px] uppercase text-slate-400 block mb-1">Buzamiento (°)</label>
+                            <input type="number" id="dipAngle" class="bg-slate-900 border border-slate-600 rounded p-2 text-white w-full font-mono text-sm" placeholder="0">
+                        </div>
+                        <div>
+                            <label class="text-[10px] uppercase text-slate-400 block mb-1">Pendiente (°)</label>
+                            <input type="number" id="slopeAngle" class="bg-slate-900 border border-slate-600 rounded p-2 text-white w-full font-mono text-sm" placeholder="0">
+                        </div>
+                    </div>
+                    <button onclick="calculateThickness()" class="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-lg font-bold text-sm transition shadow-lg">CALCULAR ESPESOR</button>
+                    <div id="calcResult" class="hidden mt-4 text-center bg-slate-900 p-3 rounded border border-slate-700">
+                        <span class="block text-xs text-slate-500 uppercase tracking-wide">Resultado</span>
+                        <span class="text-3xl font-mono text-green-400 font-bold" id="thicknessValue">0.00 m</span>
+                    </div>
+                </div>
+                
+                <!-- Lab Granulometría -->
+                <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-indigo-500">
+                    <h3 class="font-bold text-indigo-900 mb-4 text-lg">🔬 Lab: Curva Granulométrica</h3>
+                    <div class="grid grid-cols-4 gap-2 mb-2 text-[10px] uppercase font-bold text-center text-slate-500"><div>Grava (>2mm)</div><div>Arena G</div><div>Arena F</div><div>Fino (<63µ)</div></div>
+                    <div class="grid grid-cols-4 gap-2 mb-4">
+                        <input type="number" id="w-grava" class="border p-2 rounded text-center text-sm" value="0">
+                        <input type="number" id="w-arenaG" class="border p-2 rounded text-center text-sm" value="0">
+                        <input type="number" id="w-arenaF" class="border p-2 rounded text-center text-sm" value="0">
+                        <input type="number" id="w-fino" class="border p-2 rounded text-center text-sm" value="0">
+                    </div>
+                    <button onclick="plotGranulometry()" class="w-full bg-indigo-600 text-white py-2 rounded font-bold text-sm hover:bg-indigo-700 transition">Generar Curva</button>
+                    <div id="granoChartContainer" class="mt-4 hidden h-40 border border-slate-200 rounded p-1"><canvas id="granoChart"></canvas></div>
+                </div>
+                
+                <!-- Diagrama Teórico Báculo -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 col-span-1 lg:col-span-2">
+                    <h3 class="font-bold text-slate-800 text-sm mb-3">Geometría de Medición (El Triángulo de Jacob)</h3>
+                    <div class="flex justify-center bg-slate-50 p-4 rounded border border-slate-100">
+                        <svg width="400" height="150" viewBox="0 0 400 150" class="geo-svg">
+                            <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="0" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#ef4444" /></marker></defs>
+                            <g transform="translate(50, 120) rotate(-20)">
+                                <rect width="300" height="20" fill="#e2e8f0" stroke="#94a3b8"/>
+                                <line x1="0" y1="0" x2="300" y2="0" stroke="#64748b" stroke-width="2"/>
+                                <text x="150" y="15" font-size="10" fill="#475569">Estrato Buzante</text>
+                                <line x1="100" y1="0" x2="100" y2="-80" stroke="#2563eb" stroke-width="4" stroke-linecap="square"/>
+                                <text x="110" y="-40" font-size="10" fill="#2563eb" font-weight="bold">Báculo (1.5m)</text>
+                                <path d="M100,-10 L110,-10 L110,0" fill="none" stroke="black" stroke-width="1"/>
+                                <line x1="100" y1="-80" x2="250" y2="-80" stroke="#ef4444" stroke-dasharray="4,2" marker-end="url(#arrow)"/>
+                                <text x="130" y="-85" font-size="10" fill="#ef4444" font-weight="bold">Línea de Visión (Clinómetro)</text>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: PALEOCORRIENTES (PRO XL) -->
+        <section id="paleo" class="hidden">
+            <div class="mb-6 border-b border-gray-200 pb-2"><h2 class="text-2xl font-bold text-slate-900">Análisis de Paleocorrientes Pro</h2></div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+                
+                <!-- Panel Lateral (Input + Stats) - 4 Cols -->
+                <div class="lg:col-span-4 space-y-6">
+                    <!-- Input -->
+                    <div class="bg-slate-900 p-5 rounded-xl border border-slate-700 shadow-lg">
+                        <h4 class="font-bold text-white mb-3 text-sm flex items-center gap-2"><span>🧭</span> Ingreso de Datos</h4>
+                        <div class="flex gap-2 mb-3">
+                            <input type="number" id="azimuthInput" placeholder="0-360°" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white font-mono text-center focus:border-blue-500 focus:outline-none" onkeypress="handleAzimuthKey(event)">
+                            <button onclick="addAzimuth()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded font-bold text-white text-xl leading-none shadow transition">+</button>
+                        </div>
+                        
+                        <!-- Lista Scrollable -->
+                        <div class="bg-slate-800 rounded border border-slate-700 h-48 overflow-y-auto p-2 mb-3 shadow-inner custom-scrollbar">
+                            <div id="dataListContainer" class="space-y-1">
+                                <p class="text-slate-500 text-xs text-center mt-10 italic">Sin datos ingresados.</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-slate-400" id="countDisplayMini">N = 0</span>
+                            <button onclick="resetChart()" class="text-red-400 hover:text-red-300 text-xs underline">Borrar Todo</button>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Estadístico -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <h4 class="font-bold text-slate-800 mb-4 text-xs uppercase tracking-wide border-b pb-2">Estadística Vectorial</h4>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="text-center p-3 bg-slate-50 rounded border border-slate-100">
+                                <span class="text-[10px] text-slate-500 uppercase block mb-1">Vector Medio</span>
+                                <span class="text-2xl font-bold text-blue-600 font-mono" id="meanVectorDisplay">-</span>
+                            </div>
+                            <div class="text-center p-3 bg-slate-50 rounded border border-slate-100">
+                                <span class="text-[10px] text-slate-500 uppercase block mb-1">Consistencia (L)</span>
+                                <span class="text-2xl font-bold text-emerald-600 font-mono" id="consistencyDisplay">-</span>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-[10px] text-slate-400 text-center leading-tight">
+                            L > 70% = Flujo Unidireccional<br>
+                            L < 20% = Alta Dispersión (Braided)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráfico Central (Rose Diagram) - 8 Cols -->
+                <div class="lg:col-span-8">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-md h-full flex flex-col items-center justify-center relative">
+                        <h3 class="absolute top-4 left-6 font-bold text-slate-400 text-xs uppercase">Diagrama de Rosas (Frecuencia)</h3>
+                        <div class="chart-container-xl w-full">
+                            <canvas id="roseChart"></canvas>
+                        </div>
+                        <!-- Compass Decoration -->
+                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-5">
+                            <div class="w-64 h-64 border-2 border-slate-900 rounded-full"></div>
+                            <div class="absolute w-72 h-[1px] bg-slate-900"></div>
+                            <div class="absolute w-[1px] h-72 bg-slate-900"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION: IA & REGISTRO (DYNAMIC RE-ENGINEERED) -->
+        <section id="ia-registro" class="hidden">
+            <div class="mb-6 border-b border-gray-200 pb-2"><h2 class="text-2xl font-bold text-indigo-900">✨ IA Científica & Registro</h2></div>
+            
+            <div class="bg-slate-100 p-4 rounded-lg mb-6 border border-slate-200 flex flex-wrap gap-4 items-end">
+                <div class="flex-1 min-w-[200px]">
+                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">ID Muestra</label>
+                    <input type="text" id="meta-id" class="w-full p-2 rounded border border-slate-300 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500" placeholder="Ej: AC-01">
+                </div>
+                <div class="flex-1 min-w-[200px]">
+                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Ubicación / GPS</label>
+                    <input type="text" id="meta-loc" class="w-full p-2 rounded border border-slate-300 text-sm" placeholder="Coords">
+                </div>
+                <div class="flex-1 min-w-[200px]">
+                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Unidad Estratigráfica</label>
+                    <input type="text" id="meta-unit" class="w-full p-2 rounded border border-slate-300 text-sm" placeholder="Fm. Agua de la Caldera">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Chatbot -->
+                <div class="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden flex flex-col h-[750px]">
+                    <div class="bg-gradient-to-r from-indigo-900 to-blue-900 p-4 text-white flex justify-between items-center shadow-md">
+                        <span class="font-bold text-sm">💬 Consultor Geológico</span>
+                        <span class="text-[10px] bg-white/20 px-2 py-1 rounded">Gemini 2.5 Flash</span>
+                    </div>
+                    <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+                        <div class="bg-white p-3 rounded-lg rounded-tl-none shadow-sm max-w-[85%] border border-slate-100 text-sm text-slate-700">
+                            Bienvenido. Selecciona la clase de roca en el panel derecho para comenzar una descripción estandarizada.
+                        </div>
+                    </div>
+                    <div class="p-3 bg-white border-t border-slate-200 flex gap-2">
+                        <input type="text" id="chat-input" class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-indigo-500 transition" placeholder="Escribe tu consulta..." onkeypress="handleChatKey(event)">
+                        <button onclick="sendChatMessage()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition shadow font-bold" id="send-btn">➤</button>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Dynamic Redactor -->
+                    <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-emerald-500 border border-slate-200">
+                        <h3 class="font-bold text-slate-800 mb-4 text-lg border-b pb-2">2. Descripción Litológica Dinámica</h3>
+                        
+                        <!-- Main Selector -->
+                        <div class="mb-5">
+                            <label class="text-xs font-bold text-slate-500 block mb-1 uppercase tracking-wide">Clase de Roca (Driver)</label>
+                            <select id="litho-class" class="w-full border-2 border-emerald-100 p-2.5 rounded-lg text-sm bg-emerald-50/30 font-bold text-emerald-900 focus:border-emerald-500 transition" onchange="renderDynamicFields()">
+                                <option value="Siliciclastica">Sedimentaria Clástica (Conglomerado/Arena)</option>
+                                <option value="Carbonatica">Sedimentaria Carbonática (Calizas)</option>
+                                <option value="Volcanica">Ígnea Volcánica (Lavas/Piroclasto)</option>
+                                <option value="Plutonica">Ígnea Plutónica (Granitoides)</option>
+                            </select>
+                        </div>
+
+                        <!-- Dynamic Inputs Container -->
+                        <div id="dynamic-fields" class="space-y-4 mb-5">
+                            <!-- JS injects specific fields here -->
+                        </div>
+
+                        <!-- Structure Slots (Universal) -->
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 mb-5">
+                            <p class="text-xs font-bold text-slate-500 mb-2 uppercase">Estructuras / Texturas (Max 4)</p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <select class="struct-select w-full border border-slate-300 p-1.5 text-xs rounded bg-white"></select>
+                                <select class="struct-select w-full border border-slate-300 p-1.5 text-xs rounded bg-white"></select>
+                                <select class="struct-select w-full border border-slate-300 p-1.5 text-xs rounded bg-white"></select>
+                                <select class="struct-select w-full border border-slate-300 p-1.5 text-xs rounded bg-white"></select>
+                            </div>
+                        </div>
+
+                        <button onclick="generateDescriptionAndSave()" class="w-full bg-emerald-600 text-white py-3 rounded-lg font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-100 transition transform active:scale-95 text-sm flex justify-center items-center gap-2">
+                            <span>📝</span> Generar Descripción & Guardar
+                        </button>
+                        <div id="desc-output" class="mt-4 p-4 bg-slate-50 rounded-lg text-xs hidden border border-slate-300 prose prose-sm max-w-none text-slate-700"></div>
+                    </div>
+
+                    <!-- Analyzer -->
+                    <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-pink-500 border border-slate-200">
+                        <h3 class="font-bold text-slate-800 mb-3 text-lg border-b pb-2">3. Foto-Interpretación</h3>
+                        <div class="flex gap-3 mb-3">
+                            <input type="file" id="image-upload" accept="image/*" multiple class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-pink-50 file:text-pink-700 hover:file:bg-pink-100">
+                        </div>
+                        <div id="image-preview-container" class="hidden mb-3 grid grid-cols-4 gap-2 p-2 bg-slate-50 rounded border border-slate-100"></div>
+                        <button onclick="analyzeImage()" id="analyze-btn" class="w-full bg-pink-600 text-white py-3 rounded-lg font-bold disabled:opacity-50 text-sm shadow-lg shadow-pink-100 transition flex justify-center items-center gap-2" disabled>
+                            <span>📷</span> Analizar con Visión IA
+                        </button>
+                        <div id="image-output" class="mt-4 p-4 bg-slate-50 rounded-lg text-xs hidden border border-slate-300 max-h-60 overflow-y-auto prose prose-sm max-w-none"></div>
+                        <button onclick="saveImageAnalysisToHistory()" id="save-img-btn" class="w-full mt-2 bg-slate-700 text-white py-2 rounded-lg text-xs font-bold hover:bg-slate-800 transition hidden">💾 Guardar Resultado</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: HISTORIAL -->
+        <section id="historial" class="hidden print-only">
+            <div class="mb-8 border-b border-gray-200 pb-4 flex justify-between items-center no-print bg-white p-4 rounded-lg shadow-sm sticky top-20 z-40">
+                <h2 class="text-2xl font-bold text-emerald-800 flex items-center gap-2"><span>📋</span> Historial de Campo</h2>
+                <div class="flex gap-2">
+                    <button onclick="window.print()" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm hover:bg-slate-700 font-bold shadow transition">🖨️ Imprimir PDF</button>
+                    <button onclick="exportHistoryExcel()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-emerald-700 font-bold shadow transition">📊 Excel</button>
+                    <button onclick="clearHistory()" class="bg-white text-red-600 border border-red-200 px-4 py-2 rounded-lg text-sm hover:bg-red-50 transition">Borrar Todo</button>
+                </div>
+            </div>
+            <div id="history-container" class="space-y-6 max-w-4xl mx-auto">
+                <p class="text-slate-400 italic text-center py-20 text-lg">No hay registros guardados en esta sesión.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- State & Config ---
+        const state = { currentTab:'inicio', paleocurrentData:[], chartInstance:null, granoChartInstance:null, uploadedImages:[], lastAnalysisResult: '', history: [] };
+        
+        // ⚠️ PEGA TU API KEY AQUI ABAJO DENTRO DE LAS COMILLAS
+        const apiKey = "AIzaSyA0gYx9_emnGLMQOxmEcxBUUykwHZ7PTTs"; 
+        
+        const modelText = "gemini-2.5-flash-preview-09-2025";
+
+        // --- DYNAMIC CONFIGURATIONS ---
+        const dynamicConfigs = {
+            'Siliciclastica': {
+                fields: [
+                    { id: 'f-rock', label: 'Roca (Wentworth)', type: 'select', opts: ['Conglomerado', 'Brecha', 'Arena Muy Gruesa', 'Arena Gruesa', 'Arena Media', 'Arena Fina', 'Arena Muy Fina', 'Limo', 'Arcilla', 'Diamictita'] },
+                    { id: 'f-sorting', label: 'Selección', type: 'select', opts: ['Muy Bien Seleccionada', 'Bien Seleccionada', 'Moderada', 'Pobre', 'Muy Pobre'] },
+                    { id: 'f-roundness', label: 'Redondez', type: 'select', opts: ['Muy Anguloso', 'Anguloso', 'Subanguloso', 'Subredondeado', 'Redondeado', 'Bien Redondeado'] },
+                    { id: 'f-matrix', label: 'Matriz/Sostén', type: 'select', opts: ['Clasto-soportado', 'Matriz-soportado', 'Sin Matriz (Lavada)', 'Matriz Arcillosa', 'Matriz Arenosa', 'Pseudomatriz'] },
+                    { id: 'f-cement', label: 'Cemento (Si hay)', type: 'select', opts: ['Sin Cemento', 'Silíceo', 'Carbonático', 'Ferruginoso', 'Arcilloso'] },
+                    { id: 'f-color', label: 'Color', type: 'select', opts: ['Rojizo (Oxidado)', 'Gris Verdoso', 'Blanco', 'Pardo', 'Negro (Orgánico)', 'Variegado'] }
+                ]
+            },
+            'Carbonatica': {
+                fields: [
+                    { id: 'f-rock', label: 'Roca Principal', type: 'select', opts: ['Caliza', 'Dolomía', 'Marga', 'Coquina', 'Travertino', 'Tufa'] },
+                    { id: 'f-dunham', label: 'Dunham', type: 'select', opts: ['Mudstone', 'Wackestone', 'Packstone', 'Grainstone', 'Boundstone', 'Floatstone', 'Rudstone'] },
+                    { id: 'f-porosity', label: 'Porosidad', type: 'select', opts: ['Nula', 'Intergranular', 'Intragranular', 'Mcdica', 'Vuggy', 'Fractura'] },
+                    { id: 'f-allochems', label: 'Aloquímicos', type: 'text', placeholder: 'Ej: Ooides, bioclastos, peloides...' },
+                    { id: 'f-color', label: 'Color', type: 'select', opts: ['Gris Claro', 'Gris Medio', 'Gris Oscuro', 'Crema', 'Rosado'] }
+                ]
+            },
+            'Volcanica': {
+                fields: [
+                    { id: 'f-rock', label: 'Tipo Roca', type: 'select', opts: ['Basalto', 'Andesita', 'Dacita', 'Riolita', 'Ignimbrita', 'Toba', 'Lapilli'] },
+                    { id: 'f-texture', label: 'Textura', type: 'select', opts: ['Afírica', 'Porfírica', 'Vitrofírica', 'Vesicular', 'Amigdaloidal', 'Piroclástica'] },
+                    { id: 'f-phenos', label: 'Fenocristales', type: 'text', placeholder: 'Ej: Plag 10%, Hbl 5%' },
+                    { id: 'f-color', label: 'Color', type: 'select', opts: ['Negro', 'Gris', 'Rojo', 'Verde'] }
+                ]
+            },
+            'Plutonica': {
+                fields: [
+                    { id: 'f-rock', label: 'Roca (QAPF)', type: 'select', opts: ['Granito', 'Granodiorita', 'Tonalita', 'Sienita', 'Diorita', 'Gabro'] },
+                    { id: 'f-texture', label: 'Textura', type: 'select', opts: ['Equigranular', 'Inequigranular', 'Pegmatítica', 'Aplítica', 'Porfiroide'] },
+                    { id: 'f-grain', label: 'Grano', type: 'select', opts: ['Fino (<1mm)', 'Medio (1-5mm)', 'Grueso (>5mm)'] },
+                    { id: 'f-index', label: 'Índice Color', type: 'select', opts: ['Leucocrático', 'Mesocrático', 'Melanocrático', 'Ultramáfico'] }
+                ]
+            }
+        };
+
+        const structureOptions = [
+            {grp: "Físicas - Flujo", opts: ["Masiva", "Laminación Paralela", "Cruzada Planar (Sp)", "Cruzada Artesa (St)", "Cruzada Bajo Ángulo", "Sigmoidal", "Hummocky (HCS)", "Swaley (SCS)", "Imbricación", "Gradación Normal", "Gradación Inversa"]},
+            {grp: "Ripples & Heterolíticas", opts: ["Ripples Corriente", "Ripples Oscilación", "Flaser", "Wavy", "Lenticular", "Heterolítica"]},
+            {grp: "Deformación / Base", opts: ["Convoluta", "Calcos de Carga", "Estructuras Llama", "Slump", "Escape de Agua", "Intraclastos", "Canal Erosivo", "Tangencial"]},
+            {grp: "Bio / Superficie", opts: ["Bioturbación", "Rizolitos", "Galerías", "Icnofacies", "Estromatolitos", "Grietas Desecación", "Gotas Lluvia", "Nódulos", "Paleosuelo"]},
+            {grp: "Volcánicas", opts: ["Fiamme", "Disyunción Columnar", "Fluidal", "Bombas", "Accretionary Lapilli"]}
+        ];
+
+        // --- Init ---
+        window.onload = function() {
+            loadHistory();
+            renderDynamicFields();
+            populateStructureSelects();
+            initChart();
+        };
+
+        function renderDynamicFields() {
+            const cls = document.getElementById('litho-class').value;
+            const container = document.getElementById('dynamic-fields');
+            container.innerHTML = '';
+            const config = dynamicConfigs[cls];
+            let html = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
+            config.fields.forEach(f => {
+                let input = f.type === 'select' ? `<select id="${f.id}" class="dyn-input w-full border p-2.5 rounded bg-white text-sm focus:border-blue-500 border-slate-300">` : `<input type="text" id="${f.id}" class="dyn-input w-full border p-2.5 rounded text-sm focus:border-blue-500 border-slate-300" placeholder="${f.placeholder}">`;
+                if(f.type==='select') { f.opts.forEach(o => input += `<option value="${o}">${o}</option>`); input += '</select>'; }
+                html += `<div><label class="block text-xs font-bold text-slate-500 mb-1 uppercase">${f.label}</label>${input}</div>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function populateStructureSelects() {
+            document.querySelectorAll('.struct-select').forEach((sel, i) => {
+                sel.innerHTML = `<option value="">Estructura ${i+1}...</option>`;
+                structureOptions.forEach(g => {
+                    const grp = document.createElement('optgroup'); grp.label = g.grp;
+                    g.opts.forEach(o => { const op = document.createElement('option'); op.value=o; op.text=o; grp.appendChild(op); });
+                    sel.appendChild(grp);
+                });
+            });
+        }
+
+        // --- AI API ---
+        async function callGeminiAPI(prompt, imgs=[]) {
+            if(!apiKey) return "Error: Falta API Key.";
+            const parts = [{ text: prompt }]; imgs.forEach(i => parts.push({ inlineData: { mimeType: "image/jpeg", data: i.split(',')[1] } }));
+            try { const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelText}:generateContent?key=${apiKey}`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({contents:[{parts}]}) });
+            const d = await r.json(); return d.candidates[0].content.parts[0].text; } catch(e){ return "Error conexión."; }
+        }
+
+        async function sendChatMessage() {
+            const inp=document.getElementById('chat-input'), msg=inp.value.trim(), cont=document.getElementById('chat-messages'); if(!msg)return;
+            cont.innerHTML+=`<div class="flex justify-end"><div class="bg-indigo-100 p-3 rounded-lg max-w-[85%] text-sm text-indigo-900 border border-indigo-200">${msg}</div></div>`; inp.value='';
+            const res = await callGeminiAPI(`Actúa como Geólogo Senior (Tesis Cuenca Neuquina). Responde técnico: ${msg}`);
+            cont.innerHTML+=`<div class="flex justify-start"><div class="bg-white p-4 rounded-lg max-w-[90%] border border-slate-200 shadow-sm prose prose-sm">${marked.parse(res)}</div></div>`; cont.scrollTop=cont.scrollHeight;
+        }
+        function handleChatKey(e){ if(e.key==='Enter') sendChatMessage(); }
+
+        async function generateDescriptionAndSave() {
+            const meta = { id: document.getElementById('meta-id').value||'-', loc: document.getElementById('meta-loc').value||'-', unit: document.getElementById('meta-unit').value||'-' };
+            const rClass = document.getElementById('litho-class').value;
+            let params = `Clase: ${rClass}\n`;
+            document.querySelectorAll('.dyn-input').forEach(i => { const l = i.parentElement.querySelector('label').innerText; params += `- ${l}: ${i.value}\n`; });
+            const sts = Array.from(document.querySelectorAll('.struct-select')).map(s=>s.value).filter(Boolean).join(", ");
+            params += `- Estructuras: ${sts||'Masiva'}`;
+
+            const out = document.getElementById('desc-output'); out.classList.remove('hidden'); out.innerHTML = '<div class="flex justify-center"><div class="loader"></div></div>';
+            
+            const prompt = `Redacta descripción petrográfica/sedimentológica CIENTÍFICA para informe final de tesis basada en:\n${params}\n\nEstructura respuesta: 1. Nombre Roca (Folk/Dunham/Streckeisen). 2. Descripción Macroscópica. 3. Interpretación Genética (Ambiente/Proceso).`;
+            const text = await callGeminiAPI(prompt);
+            out.innerHTML = marked.parse(text);
+
+            saveHistory({ id: Date.now(), timestamp: new Date().toLocaleString(), meta: meta, type: `Desc. ${rClass}`, content: text, raw: params });
+        }
+
+        document.getElementById('image-upload').addEventListener('change', e=>{
+            if(e.target.files.length){ state.uploadedImages=[]; const p=document.getElementById('image-preview-container'); p.innerHTML=''; p.classList.remove('hidden'); document.getElementById('analyze-btn').disabled=false;
+            Array.from(e.target.files).forEach(f=>{ const r=new FileReader(); r.onload=ev=>{ state.uploadedImages.push(ev.target.result); p.innerHTML+=`<img src="${ev.target.result}" class="h-20 w-full object-cover rounded border">`; }; r.readAsDataURL(f); }); }
+        });
+        async function analyzeImage() {
+            if(!state.uploadedImages.length) return;
+            const out = document.getElementById('image-output'); out.classList.remove('hidden'); out.innerHTML='<div class="flex justify-center"><div class="loader"></div></div>';
+            const res = await callGeminiAPI(`Analisis geológico científico de imagen (Tesis). Identifica roca, estructuras, textura y ambiente probable.`, state.uploadedImages);
+            state.lastAnalysisResult = res; out.innerHTML = marked.parse(res); document.getElementById('save-img-btn').classList.remove('hidden');
+        }
+        function saveImageAnalysisToHistory() {
+            const meta = { id: document.getElementById('meta-id').value||'Foto', loc: document.getElementById('meta-loc').value||'-', unit: '-' };
+            saveHistory({ id: Date.now(), timestamp: new Date().toLocaleString(), meta: meta, type: 'Análisis Foto IA', content: state.lastAnalysisResult });
+            alert("Guardado");
+        }
+
+        // --- History ---
+        function saveHistory(entry) { state.history.unshift(entry); localStorage.setItem('geoHist_v9', JSON.stringify(state.history)); renderHistory(); }
+        function loadHistory() { const s = localStorage.getItem('geoHist_v9'); if(s) state.history = JSON.parse(s); renderHistory(); }
+        function clearHistory() { if(confirm("¿Borrar todo?")) { state.history = []; localStorage.removeItem('geoHist_v9'); renderHistory(); } }
+        function renderHistory() {
+            const c = document.getElementById('history-container'); c.innerHTML = '';
+            if(!state.history.length) { c.innerHTML = '<p class="text-slate-400 italic text-center py-20">Sin registros.</p>'; return; }
+            state.history.forEach(i => {
+                const d = document.createElement('div'); d.className = 'bg-white p-6 rounded-xl shadow-sm border border-slate-200 break-inside-avoid';
+                d.innerHTML = `<div class="flex justify-between border-b pb-3 mb-3"><div><span class="font-bold text-indigo-800 text-lg">${i.meta.id}</span><span class="text-xs text-slate-500 ml-3">${i.timestamp}</span></div><span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-xs font-mono">${i.type}</span></div><div class="text-xs text-slate-500 mb-4 font-mono bg-slate-50 p-2 rounded">LOC: ${i.meta.loc} | UNIT: ${i.meta.unit}</div><div class="prose prose-sm max-w-none text-slate-700">${marked.parse(i.content)}</div>`;
+                c.appendChild(d);
+            });
+        }
+        function exportHistoryExcel() {
+            const d = state.history.map(h => ({ Fecha: h.timestamp, ID: h.meta.id, Loc: h.meta.loc, Unidad: h.meta.unit, Tipo: h.type, Texto: h.content.replace(/\n/g, " ") }));
+            const ws = XLSX.utils.json_to_sheet(d); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Libreta"); XLSX.writeFile(wb, "Libreta_Campo.xlsx");
+        }
+
+        // --- Tools & Paleo ---
+        function calculateThickness() { const d=parseFloat(document.getElementById('slopeDist').value), dp=parseFloat(document.getElementById('dipAngle').value), sl=parseFloat(document.getElementById('slopeAngle').value); if(!isNaN(d)) { document.getElementById('thicknessValue').textContent=(d*Math.sin((dp+(sl||0))*Math.PI/180)).toFixed(2)+' m'; document.getElementById('calcResult').classList.remove('hidden'); } }
+        function plotGranulometry() {
+            const wg=parseFloat(document.getElementById('w-grava').value)||0, wag=parseFloat(document.getElementById('w-arenaG').value)||0, waf=parseFloat(document.getElementById('w-arenaF').value)||0, wf=parseFloat(document.getElementById('w-fino').value)||0; const t=wg+wag+waf+wf; if(!t)return;
+            const d=[(wg/t)*100, ((wg+wag)/t)*100, ((wg+wag+waf)/t)*100, 100];
+            document.getElementById('granoChartContainer').classList.remove('hidden'); if(state.granoChartInstance)state.granoChartInstance.destroy();
+            state.granoChartInstance=new Chart(document.getElementById('granoChart'),{type:'line', data:{labels:['>2mm','1mm','0.1mm','<0.06mm'], datasets:[{label:'% Acumulado', data:d, borderColor:'#4f46e5', fill:true}]}, options:{responsive:true, maintainAspectRatio:false, scales:{y:{max:100}}}});
+        }
+        function initChart() { state.chartInstance = new Chart(document.getElementById('roseChart'), { type:'polarArea', data:{labels:['N','30','60','E','120','150','S','210','240','W','300','330'], datasets:[{data:Array(12).fill(0), backgroundColor:'rgba(59, 130, 246, 0.5)', borderColor:'#1e3a8a', borderWidth:1}]}, options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{r:{ticks:{display:true, backdropColor:'transparent'}, pointLabels:{font:{size:14, weight:'bold'}}}}} }); }
+        function addAzimuth() { const v=parseFloat(document.getElementById('azimuthInput').value); if(!isNaN(v)){ state.paleocurrentData.push(v===360?0:v); updateChart(); } }
+        function handleAzimuthKey(e){ if(e.key==='Enter')addAzimuth(); }
+        function resetChart(){ if(confirm('¿Borrar?')){ state.paleocurrentData=[]; updateChart(); } }
+        function updateChart(){ 
+            const b=Array(12).fill(0); state.paleocurrentData.forEach(a=>b[Math.floor(a/30)%12]++); state.chartInstance.data.datasets[0].data=b; state.chartInstance.update();
+            const n=state.paleocurrentData.length; document.getElementById('countDisplay').textContent=n; document.getElementById('countDisplayMini').textContent=`N = ${n}`;
+            let ss=0, sc=0; state.paleocurrentData.forEach(a=>{ ss+=Math.sin(a*Math.PI/180); sc+=Math.cos(a*Math.PI/180); });
+            const r=Math.sqrt(ss*ss+sc*sc); let m=Math.atan2(ss,sc)*(180/Math.PI); if(m<0)m+=360;
+            document.getElementById('meanVectorDisplay').textContent=n?Math.round(m)+'°':'-'; document.getElementById('consistencyDisplay').textContent=n?Math.round((r/n)*100)+'%':'-';
+            const l=document.getElementById('dataListContainer'); l.innerHTML=''; state.paleocurrentData.forEach((v,i)=>l.innerHTML+=`<div class="flex justify-between items-center text-xs text-slate-300 border-b border-slate-700 py-1"><span>#${i+1}</span><span class="font-mono text-orange-400 font-bold">${v}°</span></div>`);
+        }
+
+        // --- Tab Logic ---
+        function switchTab(id) {
+            document.querySelectorAll('main > section').forEach(el=>el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+            const t = document.getElementById(`btn-${id}`); if(t) t.classList.add('active');
+            document.getElementById(id).classList.remove('hidden'); document.getElementById('mobile-menu').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
